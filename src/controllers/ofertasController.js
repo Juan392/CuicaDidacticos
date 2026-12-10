@@ -1,6 +1,6 @@
 const db = require('../config/db');
 const {
-  parsePositiveInt,
+  parseHexId,
   parseDiscountPercent,
   isValidDateString
 } = require('../utils/validators');
@@ -50,9 +50,9 @@ async function createOferta(req, res, next) {
       activa = true
     } = req.body || {};
 
-    const parsedProductId = parsePositiveInt(id_producto);
+    const parsedProductId = parseHexId(id_producto);
     if (!parsedProductId) {
-      return res.status(400).json({ error: 'id_producto debe ser un entero positivo.' });
+      return res.status(400).json({ error: 'id_producto debe ser un ID hexadecimal válido de 8 caracteres.' });
     }
 
     const parsedDiscount = parseDiscountPercent(porcentaje_descuento);
@@ -107,9 +107,9 @@ async function createOferta(req, res, next) {
 
 async function updateOferta(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de oferta inválido.' });
+      return res.status(400).json({ error: 'ID de oferta inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const existingResult = await db.query(
@@ -198,9 +198,9 @@ async function updateOferta(req, res, next) {
 
 async function deleteOferta(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de oferta inválido.' });
+      return res.status(400).json({ error: 'ID de oferta inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const deleted = await db.query(

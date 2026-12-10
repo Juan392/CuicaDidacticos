@@ -10,6 +10,7 @@
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "db:init": "node scripts/init-db.js",
+    "db:reset": "node scripts/init-db.js --reset",
     "db:schema": "node scripts/init-db.js --schema-only",
     "db:seed": "node scripts/init-db.js --seed-only",
     "db:test": "node scripts/test-db.js",

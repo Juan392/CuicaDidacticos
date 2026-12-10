@@ -18,6 +18,13 @@ function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
+function parseHexId(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim().toLowerCase();
+  if (!/^[0-9a-f]{8}$/.test(trimmed)) return null;
+  return trimmed;
+}
+
 function parsePositiveInt(value) {
   const num = Number(value);
   if (!Number.isInteger(num) || num <= 0) return null;
@@ -61,6 +68,7 @@ module.exports = {
   createHttpError,
   isNonEmptyString,
   isValidEmail,
+  parseHexId,
   parsePositiveInt,
   parseNonNegativeInt,
   parseNonNegativeNumber,

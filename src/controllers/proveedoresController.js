@@ -2,7 +2,7 @@ const db = require('../config/db');
 const {
   VALID_PROVIDER_TYPES,
   isNonEmptyString,
-  parsePositiveInt
+  parseHexId
 } = require('../utils/validators');
 
 async function listProveedores(req, res, next) {
@@ -84,9 +84,9 @@ async function createProveedor(req, res, next) {
 
 async function updateProveedor(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de proveedor inválido.' });
+      return res.status(400).json({ error: 'ID de proveedor inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const existingResult = await db.query(
@@ -152,9 +152,9 @@ async function updateProveedor(req, res, next) {
 
 async function deleteProveedor(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de proveedor inválido.' });
+      return res.status(400).json({ error: 'ID de proveedor inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const existingResult = await db.query(

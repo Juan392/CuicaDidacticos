@@ -3,6 +3,7 @@ const env = require('../config/env');
 const {
   VALID_ORDER_STATES,
   createHttpError,
+  parseHexId,
   parsePositiveInt,
   roundMoney
 } = require('../utils/validators');
@@ -14,10 +15,10 @@ function normalizeOrderItems(rawItems) {
 
   const aggregated = new Map();
   for (const item of rawItems) {
-    const idProducto = parsePositiveInt(item && item.id_producto);
+    const idProducto = parseHexId(item && item.id_producto);
     const cantidad = parsePositiveInt(item && item.cantidad);
     if (!idProducto || !cantidad) {
-      throw createHttpError(400, 'Cada elemento de "items" requiere id_producto y cantidad como enteros positivos.');
+      throw createHttpError(400, 'Cada elemento de "items" requiere id_producto (hexadecimal de 8 caracteres) y cantidad (entero positivo).');
     }
     aggregated.set(idProducto, (aggregated.get(idProducto) || 0) + cantidad);
   }
@@ -44,7 +45,7 @@ async function createPedido(req, res, next) {
     const productsResult = await client.query(
       `SELECT id_producto, nombre, precio_base::float8 AS precio_base, stock
        FROM productos
-       WHERE id_producto = ANY($1::int[])
+       WHERE id_producto = ANY($1::text[])
        ORDER BY id_producto ASC
        FOR UPDATE`,
       [productIds]
@@ -71,7 +72,7 @@ async function createPedido(req, res, next) {
       const offersResult = await client.query(
         `SELECT id_producto, MAX(porcentaje_descuento)::float8 AS porcentaje_descuento
          FROM ofertas_temporada
-         WHERE id_producto = ANY($1::int[])
+         WHERE id_producto = ANY($1::text[])
            AND activa = TRUE
            AND CURRENT_DATE BETWEEN fecha_inicio AND fecha_fin
          GROUP BY id_producto`,
@@ -239,9 +240,9 @@ async function listAllPedidos(req, res, next) {
     }
 
     if (req.query.id_usuario !== undefined && req.query.id_usuario !== '') {
-      const idUsuario = parsePositiveInt(req.query.id_usuario);
+      const idUsuario = parseHexId(req.query.id_usuario);
       if (!idUsuario) {
-        return res.status(400).json({ error: 'id_usuario debe ser un entero positivo.' });
+        return res.status(400).json({ error: 'id_usuario debe ser un ID hexadecimal válido de 8 caracteres.' });
       }
       params.push(idUsuario);
       conditions.push(`pe.id_usuario = $${params.length}`);
@@ -291,9 +292,9 @@ async function listAllPedidos(req, res, next) {
 }
 
 async function updateEstadoPedido(req, res, next) {
-  const id = parsePositiveInt(req.params.id);
+  const id = parseHexId(req.params.id);
   if (!id) {
-    return res.status(400).json({ error: 'ID de pedido inválido.' });
+    return res.status(400).json({ error: 'ID de pedido inválido (debe ser hexadecimal de 8 caracteres).' });
   }
 
   const nuevoEstado = typeof (req.body && req.body.estado) === 'string'

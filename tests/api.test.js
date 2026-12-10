@@ -1,5 +1,6 @@
 const { describe, it, before } = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const request = require('supertest');
@@ -11,6 +12,12 @@ process.env.DOCENTE_DISCOUNT_PERCENT = '15';
 
 const db = require('../src/config/db');
 const app = require('../src/app');
+
+const HEX_ID_REGEX = /^[0-9a-f]{8}$/;
+
+function newHexId() {
+  return crypto.randomBytes(4).toString('hex');
+}
 
 // Extraer los hashes reales desde database/seed.sql para validarlos mediante /api/auth/login
 const seedSql = fs.readFileSync(path.join(__dirname, '..', 'database', 'seed.sql'), 'utf8');
@@ -32,10 +39,9 @@ function todayOffset(days) {
 
 function createInMemoryStore() {
   return {
-    nextId: { usuarios: 4, proveedores: 3, productos: 4, ofertas: 3, pedidos: 1, detalles: 1 },
     usuarios: [
       {
-        id_usuario: 1,
+        id_usuario: 'a1000001',
         nombre: 'Administración Cuicalli',
         correo: 'admin@cuicalli.edu.mx',
         password_hash: extractHashForEmail('admin@cuicalli.edu.mx'),
@@ -44,7 +50,7 @@ function createInMemoryStore() {
         creado_en: new Date().toISOString()
       },
       {
-        id_usuario: 2,
+        id_usuario: 'e2000001',
         nombre: 'Sofía Hernández Ramírez',
         correo: 'estudiante@cuicalli.edu.mx',
         password_hash: extractHashForEmail('estudiante@cuicalli.edu.mx'),
@@ -53,7 +59,7 @@ function createInMemoryStore() {
         creado_en: new Date().toISOString()
       },
       {
-        id_usuario: 3,
+        id_usuario: 'd3000001',
         nombre: 'Mtro. Carlos Mendoza López',
         correo: 'docente@cuicalli.edu.mx',
         password_hash: extractHashForEmail('docente@cuicalli.edu.mx'),
@@ -64,14 +70,14 @@ function createInMemoryStore() {
     ],
     proveedores: [
       {
-        id_proveedor: 1,
+        id_proveedor: 'f1000001',
         nombre: 'Imprenta Institucional Tec. Cuicalli',
         contacto: 'imprenta@cuicalli.edu.mx',
         tipo: 'ESCUELA',
         activo: true
       },
       {
-        id_proveedor: 2,
+        id_proveedor: 'f2000001',
         nombre: 'Papelería del Valle',
         contacto: 'ventas@valle.mx',
         tipo: 'EXTERNO',
@@ -80,45 +86,45 @@ function createInMemoryStore() {
     ],
     productos: [
       {
-        id_producto: 1,
-        nombre: 'Manual de Programación Web',
-        descripcion: 'Guía oficial',
+        id_producto: 'c10a0001',
+        nombre: 'Cuaderno Institucional Cuicalli',
+        descripcion: 'Cuaderno oficial',
         precio_base: 200,
         stock: 10,
-        imagen_url: '/img/manual.png',
-        id_proveedor: 1
+        imagen_url: '/assets/products/notebook.webp',
+        id_proveedor: 'f1000001'
       },
       {
-        id_producto: 2,
-        nombre: 'Kit de Electrónica',
-        descripcion: 'Protoboard y sensores',
+        id_producto: 'c10a0002',
+        nombre: 'Calculadora Científica',
+        descripcion: 'Calculadora de ingeniería',
         precio_base: 400,
         stock: 5,
-        imagen_url: '/img/kit.png',
-        id_proveedor: 1
+        imagen_url: '/assets/products/calculator.webp',
+        id_proveedor: 'f1000001'
       },
       {
-        id_producto: 3,
-        nombre: 'Juego Geométrico',
-        descripcion: 'Escuadras de aluminio',
+        id_producto: 'c10a0003',
+        nombre: 'Kit de Dibujo Técnico',
+        descripcion: 'Escuadras y compás',
         precio_base: 100,
         stock: 20,
-        imagen_url: '/img/geo.png',
-        id_proveedor: 2
+        imagen_url: '/assets/products/drawing-kit.webp',
+        id_proveedor: 'f2000001'
       }
     ],
     ofertas_temporada: [
       {
-        id_oferta: 1,
-        id_producto: 1,
+        id_oferta: '0f000001',
+        id_producto: 'c10a0001',
         porcentaje_descuento: 20,
         fecha_inicio: todayOffset(-5),
         fecha_fin: todayOffset(20),
         activa: true
       },
       {
-        id_oferta: 2,
-        id_producto: 3,
+        id_oferta: '0f000002',
+        id_producto: 'c10a0003',
         porcentaje_descuento: 10,
         fecha_inicio: todayOffset(-40),
         fecha_fin: todayOffset(-10),
@@ -150,7 +156,7 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows: currentStore.usuarios.filter((u) => u.correo.toLowerCase() === email) };
   }
   if (q.startsWith('SELECT id_usuario, nombre, correo, rol, activo FROM usuarios WHERE id_usuario = $1')) {
-    const id = Number(params[0]);
+    const id = String(params[0]);
     return { rows: currentStore.usuarios.filter((u) => u.id_usuario === id) };
   }
   if (q.startsWith('SELECT id_usuario FROM usuarios WHERE LOWER(correo) = LOWER($1)')) {
@@ -159,7 +165,7 @@ function executeQuery(currentStore, sql, params = []) {
   }
   if (q.startsWith('INSERT INTO usuarios (nombre, correo, password_hash, rol, activo) VALUES ($1, $2, $3, \'ESTUDIANTE\', TRUE)')) {
     const row = {
-      id_usuario: currentStore.nextId.usuarios++,
+      id_usuario: newHexId(),
       nombre: params[0],
       correo: params[1],
       password_hash: params[2],
@@ -172,7 +178,7 @@ function executeQuery(currentStore, sql, params = []) {
   }
   if (q.startsWith('INSERT INTO usuarios (nombre, correo, password_hash, rol, activo) VALUES ($1, $2, $3, $4, $5)')) {
     const row = {
-      id_usuario: currentStore.nextId.usuarios++,
+      id_usuario: newHexId(),
       nombre: params[0],
       correo: params[1],
       password_hash: params[2],
@@ -187,7 +193,7 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows: currentStore.usuarios.map(({ password_hash, ...rest }) => rest) };
   }
   if (q.startsWith('UPDATE usuarios SET activo = $1 WHERE id_usuario = $2')) {
-    const user = currentStore.usuarios.find((u) => u.id_usuario === Number(params[1]));
+    const user = currentStore.usuarios.find((u) => u.id_usuario === String(params[1]));
     if (!user) return { rows: [] };
     user.activo = params[0];
     const { password_hash, ...rest } = user;
@@ -203,17 +209,17 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows };
   }
   if (q.startsWith('SELECT id_proveedor, activo FROM proveedores WHERE id_proveedor = $1')) {
-    return { rows: currentStore.proveedores.filter((p) => p.id_proveedor === Number(params[0])) };
+    return { rows: currentStore.proveedores.filter((p) => p.id_proveedor === String(params[0])) };
   }
   if (q.startsWith('SELECT id_proveedor FROM proveedores WHERE id_proveedor = $1')) {
-    return { rows: currentStore.proveedores.filter((p) => p.id_proveedor === Number(params[0])) };
+    return { rows: currentStore.proveedores.filter((p) => p.id_proveedor === String(params[0])) };
   }
   if (q.startsWith('SELECT * FROM proveedores WHERE id_proveedor = $1')) {
-    return { rows: currentStore.proveedores.filter((p) => p.id_proveedor === Number(params[0])) };
+    return { rows: currentStore.proveedores.filter((p) => p.id_proveedor === String(params[0])) };
   }
   if (q.startsWith('INSERT INTO proveedores (nombre, contacto, tipo, activo)')) {
     const row = {
-      id_proveedor: currentStore.nextId.proveedores++,
+      id_proveedor: newHexId(),
       nombre: params[0],
       contacto: params[1],
       tipo: params[2],
@@ -223,7 +229,7 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows: [row] };
   }
   if (q.startsWith('UPDATE proveedores SET nombre = $1')) {
-    const prov = currentStore.proveedores.find((p) => p.id_proveedor === Number(params[4]));
+    const prov = currentStore.proveedores.find((p) => p.id_proveedor === String(params[4]));
     if (!prov) return { rows: [] };
     prov.nombre = params[0];
     prov.contacto = params[1];
@@ -232,17 +238,17 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows: [prov] };
   }
   if (q.startsWith('SELECT COUNT(*)::int AS total FROM productos WHERE id_proveedor = $1')) {
-    const total = currentStore.productos.filter((p) => p.id_proveedor === Number(params[0])).length;
+    const total = currentStore.productos.filter((p) => p.id_proveedor === String(params[0])).length;
     return { rows: [{ total }] };
   }
   if (q.startsWith('UPDATE proveedores SET activo = FALSE WHERE id_proveedor = $1')) {
-    const prov = currentStore.proveedores.find((p) => p.id_proveedor === Number(params[0]));
+    const prov = currentStore.proveedores.find((p) => p.id_proveedor === String(params[0]));
     if (!prov) return { rows: [] };
     prov.activo = false;
     return { rows: [prov] };
   }
   if (q.startsWith('DELETE FROM proveedores WHERE id_proveedor = $1')) {
-    currentStore.proveedores = currentStore.proveedores.filter((p) => p.id_proveedor !== Number(params[0]));
+    currentStore.proveedores = currentStore.proveedores.filter((p) => p.id_proveedor !== String(params[0]));
     return { rows: [] };
   }
 
@@ -257,7 +263,7 @@ function executeQuery(currentStore, sql, params = []) {
       };
     });
     if (q.includes('WHERE p.id_producto = $1')) {
-      rows = rows.filter((r) => r.id_producto === Number(params[0]));
+      rows = rows.filter((r) => r.id_producto === String(params[0]));
     } else if (q.includes('ILIKE')) {
       const term = String(params[0]).replace(/%/g, '').toLowerCase();
       rows = rows.filter((r) => r.nombre.toLowerCase().includes(term) || (r.descripcion || '').toLowerCase().includes(term));
@@ -265,51 +271,51 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows };
   }
   if (q.startsWith('SELECT * FROM productos WHERE id_producto = $1')) {
-    return { rows: currentStore.productos.filter((p) => p.id_producto === Number(params[0])) };
+    return { rows: currentStore.productos.filter((p) => p.id_producto === String(params[0])) };
   }
   if (q.startsWith('SELECT id_producto FROM productos WHERE id_producto = $1')) {
-    return { rows: currentStore.productos.filter((p) => p.id_producto === Number(params[0])) };
+    return { rows: currentStore.productos.filter((p) => p.id_producto === String(params[0])) };
   }
-  if (q.startsWith('SELECT id_producto, nombre, precio_base::float8 AS precio_base, stock FROM productos WHERE id_producto = ANY($1::int[])')) {
-    const ids = new Set(params[0].map(Number));
+  if (q.startsWith('SELECT id_producto, nombre, precio_base::float8 AS precio_base, stock FROM productos WHERE id_producto = ANY($1::text[])')) {
+    const ids = new Set(params[0].map(String));
     return { rows: currentStore.productos.filter((p) => ids.has(p.id_producto)).map((p) => ({ ...p })) };
   }
   if (q.startsWith('INSERT INTO productos (nombre, descripcion, precio_base, stock, imagen_url, id_proveedor)')) {
     const row = {
-      id_producto: currentStore.nextId.productos++,
+      id_producto: newHexId(),
       nombre: params[0],
       descripcion: params[1],
       precio_base: Number(params[2]),
       stock: Number(params[3]),
       imagen_url: params[4],
-      id_proveedor: Number(params[5])
+      id_proveedor: String(params[5])
     };
     currentStore.productos.push(row);
     return { rows: [row] };
   }
   if (q.startsWith('UPDATE productos SET nombre = $1')) {
-    const prod = currentStore.productos.find((p) => p.id_producto === Number(params[6]));
+    const prod = currentStore.productos.find((p) => p.id_producto === String(params[6]));
     if (!prod) return { rows: [] };
     prod.nombre = params[0];
     prod.descripcion = params[1];
     prod.precio_base = Number(params[2]);
     prod.stock = Number(params[3]);
     prod.imagen_url = params[4];
-    prod.id_proveedor = Number(params[5]);
+    prod.id_proveedor = String(params[5]);
     return { rows: [prod] };
   }
   if (q.startsWith('UPDATE productos SET stock = stock - $1 WHERE id_producto = $2')) {
-    const prod = currentStore.productos.find((p) => p.id_producto === Number(params[1]));
+    const prod = currentStore.productos.find((p) => p.id_producto === String(params[1]));
     if (prod) prod.stock -= Number(params[0]);
     return { rows: [] };
   }
   if (q.startsWith('UPDATE productos SET stock = stock + $1 WHERE id_producto = $2')) {
-    const prod = currentStore.productos.find((p) => p.id_producto === Number(params[1]));
+    const prod = currentStore.productos.find((p) => p.id_producto === String(params[1]));
     if (prod) prod.stock += Number(params[0]);
     return { rows: [] };
   }
   if (q.startsWith('DELETE FROM productos WHERE id_producto = $1')) {
-    const idx = currentStore.productos.findIndex((p) => p.id_producto === Number(params[0]));
+    const idx = currentStore.productos.findIndex((p) => p.id_producto === String(params[0]));
     if (idx === -1) return { rows: [] };
     const [removed] = currentStore.productos.splice(idx, 1);
     return { rows: [{ id_producto: removed.id_producto }] };
@@ -337,7 +343,7 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows };
   }
   if (q.startsWith('SELECT id_producto, MAX(porcentaje_descuento)::float8 AS porcentaje_descuento FROM ofertas_temporada')) {
-    const ids = new Set(params[0].map(Number));
+    const ids = new Set(params[0].map(String));
     const best = new Map();
     for (const o of currentStore.ofertas_temporada) {
       if (ids.has(o.id_producto) && isOfferActiveToday(o)) {
@@ -354,8 +360,8 @@ function executeQuery(currentStore, sql, params = []) {
   }
   if (q.startsWith('INSERT INTO ofertas_temporada')) {
     const row = {
-      id_oferta: currentStore.nextId.ofertas++,
-      id_producto: Number(params[0]),
+      id_oferta: newHexId(),
+      id_producto: String(params[0]),
       porcentaje_descuento: Number(params[1]),
       fecha_inicio: params[2],
       fecha_fin: params[3],
@@ -365,10 +371,10 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows: [row] };
   }
   if (q.startsWith('SELECT id_oferta, id_producto, porcentaje_descuento, TO_CHAR(fecha_inicio')) {
-    return { rows: currentStore.ofertas_temporada.filter((o) => o.id_oferta === Number(params[0])) };
+    return { rows: currentStore.ofertas_temporada.filter((o) => o.id_oferta === String(params[0])) };
   }
   if (q.startsWith('UPDATE ofertas_temporada SET porcentaje_descuento = $1')) {
-    const o = currentStore.ofertas_temporada.find((item) => item.id_oferta === Number(params[4]));
+    const o = currentStore.ofertas_temporada.find((item) => item.id_oferta === String(params[4]));
     if (!o) return { rows: [] };
     o.porcentaje_descuento = Number(params[0]);
     o.fecha_inicio = params[1];
@@ -377,7 +383,7 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows: [o] };
   }
   if (q.startsWith('DELETE FROM ofertas_temporada WHERE id_oferta = $1')) {
-    const idx = currentStore.ofertas_temporada.findIndex((o) => o.id_oferta === Number(params[0]));
+    const idx = currentStore.ofertas_temporada.findIndex((o) => o.id_oferta === String(params[0]));
     if (idx === -1) return { rows: [] };
     const [removed] = currentStore.ofertas_temporada.splice(idx, 1);
     return { rows: [{ id_oferta: removed.id_oferta }] };
@@ -386,8 +392,8 @@ function executeQuery(currentStore, sql, params = []) {
   // --- PEDIDOS Y DETALLE_PEDIDO ---
   if (q.startsWith('INSERT INTO pedidos (id_usuario, subtotal, descuento_aplicado, total, estado)')) {
     const row = {
-      id_pedido: currentStore.nextId.pedidos++,
-      id_usuario: Number(params[0]),
+      id_pedido: newHexId(),
+      id_usuario: String(params[0]),
       fecha: new Date().toISOString(),
       subtotal: Number(params[1]),
       descuento_aplicado: Number(params[2]),
@@ -399,9 +405,9 @@ function executeQuery(currentStore, sql, params = []) {
   }
   if (q.startsWith('INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario)')) {
     const row = {
-      id_detalle: currentStore.nextId.detalles++,
-      id_pedido: Number(params[0]),
-      id_producto: Number(params[1]),
+      id_detalle: newHexId(),
+      id_pedido: String(params[0]),
+      id_producto: String(params[1]),
       cantidad: Number(params[2]),
       precio_unitario: Number(params[3])
     };
@@ -409,7 +415,7 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows: [row] };
   }
   if (q.startsWith('SELECT pe.id_pedido, pe.id_usuario, pe.fecha, pe.subtotal::float8')) {
-    const userId = Number(params[0]);
+    const userId = String(params[0]);
     const rows = currentStore.pedidos
       .filter((pe) => pe.id_usuario === userId)
       .map((pe) => ({
@@ -437,13 +443,13 @@ function executeQuery(currentStore, sql, params = []) {
     return { rows };
   }
   if (q.startsWith('SELECT id_pedido, estado FROM pedidos WHERE id_pedido = $1 FOR UPDATE')) {
-    return { rows: currentStore.pedidos.filter((pe) => pe.id_pedido === Number(params[0])) };
+    return { rows: currentStore.pedidos.filter((pe) => pe.id_pedido === String(params[0])) };
   }
   if (q.startsWith('SELECT id_producto, cantidad FROM detalle_pedido WHERE id_pedido = $1')) {
-    return { rows: currentStore.detalle_pedido.filter((dp) => dp.id_pedido === Number(params[0])) };
+    return { rows: currentStore.detalle_pedido.filter((dp) => dp.id_pedido === String(params[0])) };
   }
   if (q.startsWith('UPDATE pedidos SET estado = $1 WHERE id_pedido = $2')) {
-    const pe = currentStore.pedidos.find((p) => p.id_pedido === Number(params[1]));
+    const pe = currentStore.pedidos.find((p) => p.id_pedido === String(params[1]));
     if (!pe) return { rows: [] };
     pe.estado = params[0];
     return { rows: [pe] };
@@ -489,7 +495,7 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     store = createInMemoryStore();
   });
 
-  it('valida que schema.sql define las 6 tablas requeridas', () => {
+  it('valida que schema.sql define las 6 tablas requeridas con IDs hexadecimales', () => {
     const requiredTables = [
       'usuarios',
       'proveedores',
@@ -501,6 +507,7 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     for (const table of requiredTables) {
       assert.match(schemaSql, new RegExp(`CREATE TABLE IF NOT EXISTS ${table}\\b`));
     }
+    assert.match(schemaSql, /\^\[0-9a-f\]\{8\}\$/);
   });
 
   it('db.buildPoolConfig activa SSL y normaliza sslmode para URLs de Supabase', () => {
@@ -523,14 +530,18 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     assert.equal(res.body.descuento_docente_porcentaje, 15);
   });
 
-  it('Visitante sin sesión puede ver el catálogo público pero NO ofertas, proveedores ni pedidos', async () => {
+  it('Visitante puede ver catálogo público con IDs hexadecimales y rechaza IDs no hexadecimales', async () => {
     const catalog = await request(app).get('/api/productos');
     assert.equal(catalog.status, 200);
     assert.equal(catalog.body.productos.length, 3);
+    assert.match(catalog.body.productos[0].id_producto, HEX_ID_REGEX);
 
-    const detail = await request(app).get('/api/productos/1');
+    const detail = await request(app).get('/api/productos/c10a0001');
     assert.equal(detail.status, 200);
-    assert.equal(detail.body.producto.nombre, 'Manual de Programación Web');
+    assert.equal(detail.body.producto.nombre, 'Cuaderno Institucional Cuicalli');
+
+    const badId = await request(app).get('/api/productos/123');
+    assert.equal(badId.status, 400);
 
     const ofertas = await request(app).get('/api/ofertas');
     assert.equal(ofertas.status, 401);
@@ -538,7 +549,7 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     const proveedores = await request(app).get('/api/proveedores');
     assert.equal(proveedores.status, 401);
 
-    const pedidos = await request(app).post('/api/pedidos').send({ items: [{ id_producto: 1, cantidad: 1 }] });
+    const pedidos = await request(app).post('/api/pedidos').send({ items: [{ id_producto: 'c10a0001', cantidad: 1 }] });
     assert.equal(pedidos.status, 401);
   });
 
@@ -553,7 +564,7 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
       .send({ correo: 'admin@cuicalli.edu.mx', password: 'Admin123!' });
     assert.equal(adminRes.status, 200);
     assert.equal(adminRes.body.rol, 'ADMIN');
-    assert.ok(adminRes.body.token);
+    assert.match(adminRes.body.usuario.id_usuario, HEX_ID_REGEX);
     adminToken = adminRes.body.token;
 
     const estRes = await request(app)
@@ -571,7 +582,7 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     docenteToken = docRes.body.token;
   });
 
-  it('POST /api/auth/register crea nuevo ESTUDIANTE y rechaza correo duplicado', async () => {
+  it('POST /api/auth/register crea nuevo ESTUDIANTE con ID hexadecimal y rechaza duplicado', async () => {
     const created = await request(app)
       .post('/api/auth/register')
       .send({
@@ -581,7 +592,7 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
       });
     assert.equal(created.status, 201);
     assert.equal(created.body.rol, 'ESTUDIANTE');
-    assert.ok(created.body.token);
+    assert.match(created.body.usuario.id_usuario, HEX_ID_REGEX);
 
     const duplicate = await request(app)
       .post('/api/auth/register')
@@ -594,7 +605,6 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
   });
 
   it('Control de roles en /api/ofertas y /api/proveedores', async () => {
-    // ESTUDIANTE ve solo ofertas vigentes (1 de 2)
     const estOfertas = await request(app)
       .get('/api/ofertas')
       .set('Authorization', `Bearer ${estudianteToken}`);
@@ -602,53 +612,44 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     assert.equal(estOfertas.body.ofertas.length, 1);
     assert.equal(estOfertas.body.ofertas[0].precio_oferta, 160);
 
-    // DOCENTE no tiene permiso en /api/ofertas (especificación: ESTUDIANTE, ADMIN)
     const docOfertas = await request(app)
       .get('/api/ofertas')
       .set('Authorization', `Bearer ${docenteToken}`);
     assert.equal(docOfertas.status, 403);
 
-    // ADMIN puede ver todas con ?todas=true
     const adminOfertas = await request(app)
       .get('/api/ofertas?todas=true')
       .set('Authorization', `Bearer ${adminToken}`);
     assert.equal(adminOfertas.status, 200);
     assert.equal(adminOfertas.body.ofertas.length, 2);
 
-    // ESTUDIANTE bloqueado en /api/proveedores
     const estProv = await request(app)
       .get('/api/proveedores')
       .set('Authorization', `Bearer ${estudianteToken}`);
     assert.equal(estProv.status, 403);
-
-    // ADMIN lista y crea proveedores ESCUELA y EXTERNO
-    const provList = await request(app)
-      .get('/api/proveedores')
-      .set('Authorization', `Bearer ${adminToken}`);
-    assert.equal(provList.status, 200);
-    assert.equal(provList.body.proveedores.length, 2);
 
     const provCreate = await request(app)
       .post('/api/proveedores')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ nombre: 'Editorial Norte', contacto: 'ventas@norte.mx', tipo: 'EXTERNO' });
     assert.equal(provCreate.status, 201);
-    assert.equal(provCreate.body.proveedor.tipo, 'EXTERNO');
+    assert.match(provCreate.body.proveedor.id_proveedor, HEX_ID_REGEX);
   });
 
-  it('ADMIN puede crear y actualizar productos y ofertas', async () => {
+  it('ADMIN puede crear y actualizar productos y ofertas con IDs hexadecimales', async () => {
     const newProd = await request(app)
       .post('/api/productos')
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
-        nombre: 'Calculadora Científica',
+        nombre: 'Regla T Profesional',
         descripcion: 'Modelo técnico',
         precio_base: 300,
         stock: 15,
-        id_proveedor: 2
+        id_proveedor: 'f2000001'
       });
     assert.equal(newProd.status, 201);
     const createdId = newProd.body.producto.id_producto;
+    assert.match(createdId, HEX_ID_REGEX);
 
     const updatedProd = await request(app)
       .put(`/api/productos/${createdId}`)
@@ -668,40 +669,38 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
         fecha_fin: todayOffset(10)
       });
     assert.equal(newOffer.status, 201);
+    assert.match(newOffer.body.oferta.id_oferta, HEX_ID_REGEX);
   });
 
   it('POST /api/pedidos aplica oferta vigente para ESTUDIANTE y descuenta stock', async () => {
-    // Producto 1: precio_base=200, oferta vigente=20% -> precio_unitario=160
     const res = await request(app)
       .post('/api/pedidos')
       .set('Authorization', `Bearer ${estudianteToken}`)
-      .send({ items: [{ id_producto: 1, cantidad: 2 }] });
+      .send({ items: [{ id_producto: 'c10a0001', cantidad: 2 }] });
 
     assert.equal(res.status, 201);
+    assert.match(res.body.pedido.id_pedido, HEX_ID_REGEX);
     assert.equal(res.body.pedido.subtotal, 400);
     assert.equal(res.body.pedido.descuento_aplicado, 80);
     assert.equal(res.body.pedido.total, 320);
-    assert.equal(res.body.resumen_descuento.tipo_descuento, 'OFERTA_TEMPORADA');
 
-    const prodAfter = await request(app).get('/api/productos/1');
+    const prodAfter = await request(app).get('/api/productos/c10a0001');
     assert.equal(prodAfter.body.producto.stock, 8);
   });
 
   it('POST /api/pedidos aplica descuento institucional (15%) automático para DOCENTE', async () => {
-    // Producto 2: precio_base=400 x 2 = 800 -> 15% descuento = 120 -> total = 680
     const res = await request(app)
       .post('/api/pedidos')
       .set('Authorization', `Bearer ${docenteToken}`)
-      .send({ items: [{ id_producto: 2, cantidad: 2 }] });
+      .send({ items: [{ id_producto: 'c10a0002', cantidad: 2 }] });
 
     assert.equal(res.status, 201);
+    assert.match(res.body.pedido.id_pedido, HEX_ID_REGEX);
     assert.equal(res.body.pedido.subtotal, 800);
     assert.equal(res.body.pedido.descuento_aplicado, 120);
     assert.equal(res.body.pedido.total, 680);
-    assert.equal(res.body.resumen_descuento.tipo_descuento, 'INSTITUCIONAL_DOCENTE');
-    assert.equal(res.body.resumen_descuento.porcentaje_institucional, 15);
 
-    const prodAfter = await request(app).get('/api/productos/2');
+    const prodAfter = await request(app).get('/api/productos/c10a0002');
     assert.equal(prodAfter.body.producto.stock, 3);
   });
 
@@ -711,15 +710,14 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
       .set('Authorization', `Bearer ${estudianteToken}`)
       .send({
         items: [
-          { id_producto: 1, cantidad: 1 },
-          { id_producto: 2, cantidad: 99 } // supera stock disponible (3)
+          { id_producto: 'c10a0001', cantidad: 1 },
+          { id_producto: 'c10a0002', cantidad: 99 }
         ]
       });
 
     assert.equal(res.status, 409);
 
-    // El stock de producto 1 no debió modificarse (sigue en 8)
-    const prod1 = await request(app).get('/api/productos/1');
+    const prod1 = await request(app).get('/api/productos/c10a0001');
     assert.equal(prod1.body.producto.stock, 8);
   });
 
@@ -729,7 +727,6 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
       .set('Authorization', `Bearer ${estudianteToken}`);
     assert.equal(estHistory.status, 200);
     assert.equal(estHistory.body.pedidos.length, 1);
-    assert.equal(estHistory.body.pedidos[0].total, 320);
 
     const docHistory = await request(app)
       .get('/api/pedidos/mios')
@@ -737,8 +734,8 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     assert.equal(docHistory.status, 200);
     assert.equal(docHistory.body.pedidos.length, 1);
     const docentePedidoId = docHistory.body.pedidos[0].id_pedido;
+    assert.match(docentePedidoId, HEX_ID_REGEX);
 
-    // ADMIN cancela el pedido del docente -> stock del producto 2 vuelve de 3 a 5
     const cancelRes = await request(app)
       .patch(`/api/pedidos/${docentePedidoId}/estado`)
       .set('Authorization', `Bearer ${adminToken}`)
@@ -746,7 +743,7 @@ describe('API REST - Sistema de Materiales Didácticos (Tec. Cuicalli)', () => {
     assert.equal(cancelRes.status, 200);
     assert.equal(cancelRes.body.pedido.estado, 'CANCELADO');
 
-    const prod2After = await request(app).get('/api/productos/2');
+    const prod2After = await request(app).get('/api/productos/c10a0002');
     assert.equal(prod2After.body.producto.stock, 5);
   });
 

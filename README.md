@@ -34,7 +34,7 @@ erDiagram
     productos ||--o{ detalle_pedido : incluido_en
 
     usuarios {
-        serial id_usuario PK
+        varchar_8 id_usuario PK "hex 8 chars"
         varchar nombre
         varchar correo UK
         varchar password_hash
@@ -43,32 +43,32 @@ erDiagram
         timestamptz creado_en
     }
     proveedores {
-        serial id_proveedor PK
+        varchar_8 id_proveedor PK "hex 8 chars"
         varchar nombre
         varchar contacto
         varchar tipo "ESCUELA | EXTERNO"
         boolean activo
     }
     productos {
-        serial id_producto PK
+        varchar_8 id_producto PK "hex 8 chars"
         varchar nombre
         text descripcion
         numeric precio_base
         integer stock
         text imagen_url
-        integer id_proveedor FK
+        varchar_8 id_proveedor FK
     }
     ofertas_temporada {
-        serial id_oferta PK
-        integer id_producto FK
+        varchar_8 id_oferta PK "hex 8 chars"
+        varchar_8 id_producto FK
         numeric porcentaje_descuento
         date fecha_inicio
         date fecha_fin
         boolean activa
     }
     pedidos {
-        serial id_pedido PK
-        integer id_usuario FK
+        varchar_8 id_pedido PK "hex 8 chars"
+        varchar_8 id_usuario FK
         timestamptz fecha
         numeric subtotal
         numeric descuento_aplicado
@@ -76,9 +76,9 @@ erDiagram
         varchar estado "PENDIENTE | CONFIRMADO | ENTREGADO | CANCELADO"
     }
     detalle_pedido {
-        serial id_detalle PK
-        integer id_pedido FK
-        integer id_producto FK
+        varchar_8 id_detalle PK "hex 8 chars"
+        varchar_8 id_pedido FK
+        varchar_8 id_producto FK
         integer cantidad
         numeric precio_unitario
     }

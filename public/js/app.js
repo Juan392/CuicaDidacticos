@@ -69,8 +69,13 @@ function formatDate(isoOrDate) {
 }
 
 function formatFolio(pedido) {
-  const year = pedido.fecha ? new Date(pedido.fecha).getFullYear() : new Date().getFullYear();
-  return `PED-${year}-${String(pedido.id_pedido).padStart(4, '0')}`;
+  return `PED-${String(pedido.id_pedido || '').toUpperCase()}`;
+}
+
+function hexHashIndex(id, modulo) {
+  const parsed = parseInt(String(id || '1'), 16);
+  const safe = Number.isFinite(parsed) ? Math.abs(parsed) : 0;
+  return safe % modulo;
 }
 
 function resolveProductImage(product) {
@@ -78,19 +83,17 @@ function resolveProductImage(product) {
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/assets/products/')) {
     return url;
   }
-  const idx = Math.abs(Number(product?.id_producto || 1) - 1) % PRODUCT_IMAGES.length;
-  return PRODUCT_IMAGES[idx].url;
+  return PRODUCT_IMAGES[hexHashIndex(product?.id_producto, PRODUCT_IMAGES.length)].url;
 }
 
 function resolveProductColor(product) {
-  const idx = Math.abs(Number(product?.id_producto || 1) - 1) % PRODUCT_PALETTES.length;
-  return PRODUCT_PALETTES[idx];
+  return PRODUCT_PALETTES[hexHashIndex(product?.id_producto, PRODUCT_PALETTES.length)];
 }
 
 function getBestStudentOffer(idProducto) {
   let best = null;
   for (const o of state.ofertas) {
-    if (Number(o.id_producto) === Number(idProducto) && o.vigente !== false && o.activa !== false) {
+    if (String(o.id_producto) === String(idProducto) && o.vigente !== false && o.activa !== false) {
       if (!best || Number(o.porcentaje_descuento) > Number(best.porcentaje_descuento)) {
         best = o;
       }
@@ -138,12 +141,12 @@ function cartCount() {
 }
 
 function addToCart(productId) {
-  const product = state.productos.find((p) => Number(p.id_producto) === Number(productId));
+  const product = state.productos.find((p) => String(p.id_producto) === String(productId));
   if (!product || product.stock <= 0) {
     showToast('Sin existencias', 'Este material no tiene stock disponible.');
     return;
   }
-  const existing = state.cart.find((item) => item.id_producto === product.id_producto);
+  const existing = state.cart.find((item) => String(item.id_producto) === String(product.id_producto));
   if (existing) {
     if (existing.cantidad >= product.stock) {
       showToast('Límite de stock', `Solo hay ${product.stock} piezas disponibles.`);
@@ -157,12 +160,12 @@ function addToCart(productId) {
 }
 
 function updateCartQty(productId, delta) {
-  const item = state.cart.find((i) => i.id_producto === Number(productId));
+  const item = state.cart.find((i) => String(i.id_producto) === String(productId));
   if (!item) return;
-  const product = state.productos.find((p) => p.id_producto === Number(productId));
+  const product = state.productos.find((p) => String(p.id_producto) === String(productId));
   const nextQty = item.cantidad + delta;
   if (nextQty <= 0) {
-    state.cart = state.cart.filter((i) => i.id_producto !== Number(productId));
+    state.cart = state.cart.filter((i) => String(i.id_producto) !== String(productId));
   } else if (product && nextQty <= product.stock) {
     item.cantidad = nextQty;
   }
@@ -819,7 +822,7 @@ function renderAdminProducts() {
                         <td data-label="Material">
                           <div class="material-cell">
                             <span style="background:${resolveProductColor(p)}"><img src="${esc(resolveProductImage(p))}" alt="" /></span>
-                            <div><strong>${esc(p.nombre)}</strong><small>MAT-${String(p.id_producto).padStart(3, '0')} · ${esc(p.proveedor_nombre || '')}</small></div>
+                            <div><strong>${esc(p.nombre)}</strong><small>ID #${esc(String(p.id_producto).toUpperCase())} · ${esc(p.proveedor_nombre || '')}</small></div>
                           </div>
                         </td>
                         <td data-label="Proveedor"><span class="supplier ${(p.proveedor_tipo || 'escuela').toLowerCase()}">${esc(p.proveedor_tipo || 'ESCUELA')}</span></td>
@@ -901,7 +904,7 @@ function renderAdminSuppliers() {
                     return `
                       <tr>
                         <td data-label="Proveedor">
-                          <div class="supplier-name"><span>${esc(pr.nombre[0] || 'P')}</span><strong>${esc(pr.nombre)}</strong></div>
+                          <div class="supplier-name"><span>${esc(pr.nombre[0] || 'P')}</span><div><strong>${esc(pr.nombre)}</strong><small style="display:block;font-size:10px;color:var(--muted);">ID #${esc(String(pr.id_proveedor).toUpperCase())}</small></div></div>
                         </td>
                         <td data-label="Tipo"><span class="supplier ${pr.tipo.toLowerCase()}">${esc(pr.tipo)}</span></td>
                         <td data-label="Catálogo">${count} material${count === 1 ? '' : 'es'}</td>
@@ -974,7 +977,7 @@ function renderAdminOffers() {
                   .map(
                     (o) => `
                       <tr>
-                        <td data-label="Material"><strong>${esc(o.producto_nombre)}</strong></td>
+                        <td data-label="Material"><strong>${esc(o.producto_nombre)}</strong><br /><small style="font-size:10px;color:var(--muted);">ID #${esc(String(o.id_oferta).toUpperCase())}</small></td>
                         <td data-label="Descuento"><span class="offer-percent">${Number(o.porcentaje_descuento)}%</span></td>
                         <td data-label="Precio oferta"><strong>${money(o.precio_oferta)}</strong> <span class="old-price">${money(o.precio_base)}</span></td>
                         <td data-label="Vigencia"><span class="date-cell">${icon('calendar', 16)} ${esc(o.fecha_inicio)} — ${esc(o.fecha_fin)}</span></td>
@@ -1105,7 +1108,7 @@ function renderModal() {
           <div class="modal-content">
             <span class="supplier ${(p.proveedor_tipo || 'escuela').toLowerCase()}">${esc(p.proveedor_tipo || 'ESCUELA')}</span>
             <h2>${esc(p.nombre)}</h2>
-            <p class="modal-category">${esc(p.proveedor_nombre || 'Tec. Cuicalli')} · Clave MAT-${String(p.id_producto).padStart(3, '0')}</p>
+            <p class="modal-category">${esc(p.proveedor_nombre || 'Tec. Cuicalli')} · Clave MAT-${esc(String(p.id_producto).toUpperCase())}</p>
             <p>${esc(p.descripcion || 'Material seleccionado por el Tecnológico Cuicalli para apoyar tus actividades académicas.')}</p>
             <div class="modal-specs">
               <div><small>Precio base</small><strong>${money(p.precio_base)} MXN</strong></div>
@@ -1500,7 +1503,7 @@ async function handleProductSubmit(e) {
     descripcion: fd.get('descripcion'),
     precio_base: Number(fd.get('precio_base')),
     stock: Number(fd.get('stock')),
-    id_proveedor: Number(fd.get('id_proveedor')),
+    id_proveedor: String(fd.get('id_proveedor')),
     imagen_url: fd.get('imagen_url')
   };
 
@@ -1564,7 +1567,7 @@ async function handleOfferSubmit(e) {
     activa: fd.get('activa') === 'true'
   };
   if (!id) {
-    payload.id_producto = Number(fd.get('id_producto'));
+    payload.id_producto = String(fd.get('id_producto'));
   }
 
   try {
@@ -1647,7 +1650,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (action === 'open-detail') {
-    const id = Number(target.dataset.id);
+    const id = target.dataset.id;
     try {
       const res = await api.getProductoById(id);
       state.modal = { type: 'detail', product: res.producto };
@@ -1684,14 +1687,14 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (action === 'open-product-form') {
-    const id = target.dataset.id ? Number(target.dataset.id) : null;
-    const product = id ? state.productos.find((p) => p.id_producto === id) : null;
+    const id = target.dataset.id || null;
+    const product = id ? state.productos.find((p) => String(p.id_producto) === String(id)) : null;
     state.modal = { type: 'product-form', product };
     render();
     return;
   }
   if (action === 'delete-product') {
-    const id = Number(target.dataset.id);
+    const id = target.dataset.id;
     if (!confirm('¿Eliminar este material didáctico?')) return;
     try {
       await api.deleteProducto(id);
@@ -1703,14 +1706,14 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (action === 'open-supplier-form') {
-    const id = target.dataset.id ? Number(target.dataset.id) : null;
-    const supplier = id ? state.proveedores.find((p) => p.id_proveedor === id) : null;
+    const id = target.dataset.id || null;
+    const supplier = id ? state.proveedores.find((p) => String(p.id_proveedor) === String(id)) : null;
     state.modal = { type: 'supplier-form', supplier };
     render();
     return;
   }
   if (action === 'delete-supplier') {
-    const id = Number(target.dataset.id);
+    const id = target.dataset.id;
     if (!confirm('¿Eliminar o desactivar este proveedor?')) return;
     try {
       const res = await api.deleteProveedor(id);
@@ -1722,14 +1725,14 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (action === 'open-offer-form') {
-    const id = target.dataset.id ? Number(target.dataset.id) : null;
-    const offer = id ? state.ofertas.find((o) => o.id_oferta === id) : null;
+    const id = target.dataset.id || null;
+    const offer = id ? state.ofertas.find((o) => String(o.id_oferta) === String(id)) : null;
     state.modal = { type: 'offer-form', offer };
     render();
     return;
   }
   if (action === 'delete-offer') {
-    const id = Number(target.dataset.id);
+    const id = target.dataset.id;
     if (!confirm('¿Eliminar esta oferta de temporada?')) return;
     try {
       await api.deleteOferta(id);
@@ -1744,11 +1747,11 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('change', async (e) => {
   const select = e.target.closest('[data-action="change-order-state"]');
   if (!select) return;
-  const id = Number(select.dataset.id);
+  const id = select.dataset.id;
   const estado = select.value;
   try {
     await api.updateEstadoPedido(id, estado);
-    showToast('Estado actualizado', `Pedido #${id} → ${estado}`);
+    showToast('Estado actualizado', `Pedido #${String(id).toUpperCase()} → ${estado}`);
     await loadViewData('admin-orders');
   } catch (err) {
     showToast('Error al actualizar', err.message);

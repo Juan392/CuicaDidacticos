@@ -4,7 +4,7 @@ const {
   VALID_ROLES,
   isNonEmptyString,
   isValidEmail,
-  parsePositiveInt
+  parseHexId
 } = require('../utils/validators');
 
 const BCRYPT_ROUNDS = 10;
@@ -74,9 +74,9 @@ async function createUsuario(req, res, next) {
 
 async function toggleActivoUsuario(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de usuario inválido.' });
+      return res.status(400).json({ error: 'ID de usuario inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const { activo } = req.body || {};

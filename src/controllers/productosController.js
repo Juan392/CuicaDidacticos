@@ -1,7 +1,7 @@
 const db = require('../config/db');
 const {
   isNonEmptyString,
-  parsePositiveInt,
+  parseHexId,
   parseNonNegativeInt,
   parseNonNegativeNumber
 } = require('../utils/validators');
@@ -17,9 +17,9 @@ async function listProductos(req, res, next) {
     }
 
     if (req.query.id_proveedor !== undefined && req.query.id_proveedor !== '') {
-      const idProveedor = parsePositiveInt(req.query.id_proveedor);
+      const idProveedor = parseHexId(req.query.id_proveedor);
       if (!idProveedor) {
-        return res.status(400).json({ error: 'id_proveedor debe ser un entero positivo.' });
+        return res.status(400).json({ error: 'id_proveedor debe ser un ID hexadecimal válido de 8 caracteres.' });
       }
       params.push(idProveedor);
       conditions.push(`p.id_proveedor = $${params.length}`);
@@ -53,9 +53,9 @@ async function listProductos(req, res, next) {
 
 async function getProductoById(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de producto inválido.' });
+      return res.status(400).json({ error: 'ID de producto inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const result = await db.query(
@@ -110,9 +110,9 @@ async function createProducto(req, res, next) {
       return res.status(400).json({ error: 'stock debe ser un número entero mayor o igual a 0.' });
     }
 
-    const parsedProveedorId = parsePositiveInt(id_proveedor);
+    const parsedProveedorId = parseHexId(id_proveedor);
     if (!parsedProveedorId) {
-      return res.status(400).json({ error: 'id_proveedor debe ser un entero positivo.' });
+      return res.status(400).json({ error: 'id_proveedor debe ser un ID hexadecimal válido de 8 caracteres.' });
     }
 
     const provResult = await db.query(
@@ -150,9 +150,9 @@ async function createProducto(req, res, next) {
 
 async function updateProducto(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de producto inválido.' });
+      return res.status(400).json({ error: 'ID de producto inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const existingResult = await db.query(
@@ -205,9 +205,9 @@ async function updateProducto(req, res, next) {
 
     let nextProveedorId = current.id_proveedor;
     if (body.id_proveedor !== undefined) {
-      const parsedProveedorId = parsePositiveInt(body.id_proveedor);
+      const parsedProveedorId = parseHexId(body.id_proveedor);
       if (!parsedProveedorId) {
-        return res.status(400).json({ error: 'id_proveedor debe ser un entero positivo.' });
+        return res.status(400).json({ error: 'id_proveedor debe ser un ID hexadecimal válido de 8 caracteres.' });
       }
       const provResult = await db.query(
         'SELECT id_proveedor FROM proveedores WHERE id_proveedor = $1',
@@ -240,9 +240,9 @@ async function updateProducto(req, res, next) {
 
 async function deleteProducto(req, res, next) {
   try {
-    const id = parsePositiveInt(req.params.id);
+    const id = parseHexId(req.params.id);
     if (!id) {
-      return res.status(400).json({ error: 'ID de producto inválido.' });
+      return res.status(400).json({ error: 'ID de producto inválido (debe ser hexadecimal de 8 caracteres).' });
     }
 
     const deleted = await db.query(

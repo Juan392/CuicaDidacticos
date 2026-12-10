@@ -9,6 +9,7 @@ async function runSqlFile(filePath) {
 
 async function main() {
   const args = new Set(process.argv.slice(2));
+  const reset = args.has('--reset');
   const schemaOnly = args.has('--schema-only');
   const seedOnly = args.has('--seed-only');
 
@@ -16,6 +17,13 @@ async function main() {
   const seedPath = path.join(__dirname, '..', 'database', 'seed.sql');
 
   try {
+    if (reset) {
+      console.log('Eliminando tablas existentes (--reset)...');
+      await db.pool.query(
+        'DROP TABLE IF EXISTS detalle_pedido, pedidos, ofertas_temporada, productos, proveedores, usuarios CASCADE;'
+      );
+    }
+
     if (!seedOnly) {
       console.log('Ejecutando database/schema.sql...');
       await runSqlFile(schemaPath);
