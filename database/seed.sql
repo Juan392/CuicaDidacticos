@@ -29,7 +29,7 @@ WHERE NOT EXISTS (
     SELECT 1 FROM proveedores p WHERE p.nombre = v.nombre
 );
 
--- 3. Productos (Materiales Didácticos)
+-- 3. Productos (Materiales Didácticos alineados 1:1 con las imágenes del catálogo)
 INSERT INTO productos (nombre, descripcion, precio_base, stock, imagen_url, id_proveedor)
 SELECT
     v.nombre,
@@ -41,51 +41,51 @@ SELECT
 FROM (
     VALUES
         (
-            'Manual de Prácticas de Programación Web',
-            'Guía impresa oficial del Tecnológico Cuicalli con ejercicios de HTML5, CSS3, JavaScript y Node.js.',
-            180.00,
-            45,
-            '/assets/products/writing-set.webp',
-            'Imprenta Institucional Tec. Cuicalli'
-        ),
-        (
-            'Cuaderno de Ingeniería Cuadriculado A4',
-            'Cuaderno institucional de 120 hojas cuadriculadas con portada plastificada y tabla de fórmulas.',
-            95.00,
-            80,
+            'Cuaderno Institucional Cuicalli',
+            'Cuaderno institucional cuadriculado A4 de 120 hojas con espiral metálica, portada oficial del Tecnológico Cuicalli y tabla de fórmulas.',
+            86.00,
+            42,
             '/assets/products/notebook.webp',
             'Imprenta Institucional Tec. Cuicalli'
         ),
         (
-            'Kit Básico de Protoboard y Sensores',
-            'Incluye protoboard de 830 puntos, jumpers macho-macho, resistencias, LEDs y módulo sensor ultrasónico.',
-            340.00,
-            25,
+            'Calculadora Científica',
+            'Calculadora científica con pantalla natural, funciones trigonométricas, estadísticas y cálculo matricial para materias de ingeniería.',
+            349.00,
+            18,
             '/assets/products/calculator.webp',
+            'Papelería y Suministros Didácticos del Valle'
+        ),
+        (
+            'Kit de Dibujo Técnico',
+            'Estuche profesional con escuadras de 45° y 60°, compás de precisión, transportador y regla graduada de 30 cm.',
+            215.00,
+            25,
+            '/assets/products/drawing-kit.webp',
+            'Imprenta Institucional Tec. Cuicalli'
+        ),
+        (
+            'Mochila Escolar Cuicalli',
+            'Mochila ergonómica resistente al agua con compartimento acolchado para laptop de 15.6 pulgadas y bolsillos organizadores.',
+            579.00,
+            12,
+            '/assets/products/backpack.webp',
+            'Papelería y Suministros Didácticos del Valle'
+        ),
+        (
+            'Kit de Laboratorio',
+            'Equipo práctico de ciencias con lentes de seguridad, cristalería graduada básica, guantes y estuche protector.',
+            430.00,
+            9,
+            '/assets/products/laboratory-kit.webp',
             'Laboratorio de Electrónica y Robótica Cuicalli'
         ),
         (
-            'Bata Blanca de Laboratorio con Escudo',
-            'Bata de algodón 100% con escudo bordado del Tecnológico Cuicalli, ideal para prácticas de química y física.',
-            420.00,
-            30,
-            '/assets/products/laboratory-kit.webp',
-            'Papelería y Suministros Didácticos del Valle'
-        ),
-        (
-            'Juego Geométrico Profesional de Aluminio',
-            'Estuche con escuadras de 45° y 60°, transportador y regla graduada de 30 cm en aluminio anodizado.',
-            215.00,
-            40,
-            '/assets/products/drawing-kit.webp',
-            'Papelería y Suministros Didácticos del Valle'
-        ),
-        (
-            'Libro: Fundamentos de Bases de Datos Relacionales',
-            'Texto académico con modelado entidad-relación, normalización y SQL práctico en PostgreSQL.',
-            520.00,
-            20,
-            '/assets/products/backpack.webp',
+            'Set de Escritura',
+            'Estuche académico con bolígrafos de tinta gel, lápices técnicos HB/2B, marcatextos, goma de precisión y sacapuntas metálico.',
+            95.00,
+            53,
+            '/assets/products/writing-set.webp',
             'Editorial Académica Mexicana'
         )
 ) AS v(nombre, descripcion, precio_base, stock, imagen_url, proveedor_nombre)
@@ -105,21 +105,21 @@ SELECT
 FROM (
     VALUES
         (
-            'Manual de Prácticas de Programación Web',
+            'Cuaderno Institucional Cuicalli',
             20.00,
             (CURRENT_DATE - INTERVAL '5 days')::DATE,
             (CURRENT_DATE + INTERVAL '30 days')::DATE,
             TRUE
         ),
         (
-            'Kit Básico de Protoboard y Sensores',
+            'Kit de Laboratorio',
             15.00,
             (CURRENT_DATE - INTERVAL '2 days')::DATE,
             (CURRENT_DATE + INTERVAL '45 days')::DATE,
             TRUE
         ),
         (
-            'Juego Geométrico Profesional de Aluminio',
+            'Kit de Dibujo Técnico',
             10.00,
             (CURRENT_DATE - INTERVAL '60 days')::DATE,
             (CURRENT_DATE - INTERVAL '10 days')::DATE,
